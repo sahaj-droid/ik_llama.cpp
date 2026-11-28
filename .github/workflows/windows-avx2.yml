@@ -1,0 +1,51 @@
+
+name: Windows AVX2 CPU Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Configure AVX2 CPU build
+        shell: pwsh
+        run: |
+          cmake -S . -B build `
+            -A x64 `
+            -DGGML_NATIVE=OFF `
+            -DGGML_AVX=ON `
+            -DGGML_AVX2=ON `
+            -DGGML_FMA=ON `
+            -DGGML_AVXVNNI=OFF `
+            -DGGML_AVX512=OFF `
+            -DGGML_AVX512_VBMI=OFF `
+            -DGGML_AVX512_VNNI=OFF `
+            -DGGML_AVX512_BF16=OFF `
+            -DGGML_CUDA=OFF `
+            -DGGML_VULKAN=OFF `
+            -DGGML_IQK_MUL_MAT=ON `
+            -DLLAMA_CURL=OFF `
+            -DLLAMA_BUILD_TESTS=OFF `
+            -DLLAMA_BUILD_EXAMPLES=ON `
+            -DLLAMA_BUILD_SERVER=OFF `
+            -DBUILD_SHARED_LIBS=OFF
+
+      - name: Compile
+        run: cmake --build build --config Release --parallel 2
+
+      - name: Upload Windows binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: ik-llama-windows-avx2
+          path: build/bin/Release/
+          if-no-files-found: error
+          retention-days: 7
